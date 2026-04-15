@@ -25,13 +25,23 @@ def export_books(
     output_dir: str,
     formats: list[str] | None = None,
     template: str | None = None,
-    progress: bool = True,
+    progress: bool = False,
+    export_all: bool = False,
 ) -> dict:
     """
     Export books from the library to a directory.
 
     Invokes the real calibredb export — preserves Calibre's original
     folder structure, cover.jpg, and metadata.opf per book.
+
+    Args:
+        library_path: Path to the Calibre library.
+        book_ids: List of book IDs to export (ignored if export_all=True).
+        output_dir: Directory to export books to.
+        formats: Optional list of formats to export (e.g. ["EPUB", "MOBI"]).
+        template: Optional filename template.
+        progress: Whether to show progress output.
+        export_all: If True, export all books in library (ignores book_ids).
     """
     find_calibredb()
 
@@ -39,13 +49,18 @@ def export_books(
 
     file_count_before = sum(1 for _ in Path(output_dir).rglob("*") if _.is_file())
 
-    ids_str = ",".join(str(i) for i in book_ids)
-    cmd = ["export", "--to-dir", output_dir, "--all"]
+    cmd = ["export", "--to-dir", output_dir]
+    if export_all:
+        cmd.append("--all")
+    if formats:
+        cmd.extend(["--formats", ",".join(formats)])
     if template:
         cmd.extend(["--template", template])
     if progress:
         cmd.append("--progress")
-    cmd.append(ids_str)
+    if not export_all:
+        ids_str = ",".join(str(i) for i in book_ids)
+        cmd.append(ids_str)
 
     result = run_calibredb(cmd, library_path=library_path)
 
@@ -54,14 +69,14 @@ def export_books(
     ]
     new_files = exported_files[file_count_before:]
 
-    for f in exported_files:
+    for f in new_files:
         print(f"  Exported: {f} ({Path(f).stat().st_size:,} bytes)")
 
     return {
         "output_dir": output_dir,
-        "book_ids": book_ids,
-        "exported_files": exported_files,
-        "count": len(exported_files),
+        "book_ids": book_ids if not export_all else "all",
+        "exported_files": new_files,
+        "count": len(new_files),
         "stdout": result["stdout"],
     }
 
@@ -276,8 +291,9 @@ def export_chapters_pdf(
 
     with tempfile.TemporaryDirectory() as tmpdir:
         # Step 1: export book from calibre to get the EPUB
+        # Note: DO NOT use --all, it would export all books and ignore book_id
         run_calibredb(
-            ["export", "--to-dir", tmpdir, "--all", str(book_id)],
+            ["export", "--to-dir", tmpdir, str(book_id)],
             library_path=library_path,
         )
 

@@ -348,7 +348,7 @@ class TestLibrarySearch(unittest.TestCase):
     def test_export_creates_output_dir(self):
         """export_books creates the output directory if it doesn't exist."""
         import tempfile
-        from cli_anything.calibre.core.library import export_books
+        from cli_anything.calibre.core.export import export_books
 
         with tempfile.TemporaryDirectory() as tmp:
             out_dir = os.path.join(tmp, "does-not-exist")
@@ -358,9 +358,9 @@ class TestLibrarySearch(unittest.TestCase):
             def fake_run(cmd, library_path=None, timeout=120):
                 return {"stdout": "", "stderr": "", "returncode": 0}
 
-            with mock.patch("cli_anything.calibre.core.library.find_calibredb",
+            with mock.patch("cli_anything.calibre.core.export.find_calibredb",
                             return_value="/usr/bin/calibredb"), \
-                 mock.patch("cli_anything.calibre.core.library.run_calibredb",
+                 mock.patch("cli_anything.calibre.core.export.run_calibredb",
                             side_effect=fake_run):
                 export_books("/lib", [1], out_dir)
 

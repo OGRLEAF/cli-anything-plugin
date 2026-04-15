@@ -173,42 +173,6 @@ def remove_books(
     }
 
 
-def export_books(
-    library_path: str,
-    book_ids: list[int],
-    output_dir: str,
-    all_formats: bool = True,
-    progress: bool = False,
-) -> dict:
-    """Export books to a directory with covers and metadata."""
-    find_calibredb()
-
-    os.makedirs(output_dir, exist_ok=True)
-    ids_str = ",".join(str(i) for i in book_ids)
-
-    cmd = ["export", "--to-dir", output_dir]
-    if all_formats:
-        cmd.append("--all")
-    if progress:
-        cmd.append("--progress")
-    cmd.append(ids_str)
-
-    result = run_calibredb(cmd, library_path=library_path)
-
-    exported = [
-        str(p)
-        for p in Path(output_dir).rglob("*")
-        if p.is_file()
-    ]
-
-    return {
-        "output_dir": output_dir,
-        "exported_files": exported,
-        "count": len(exported),
-        "stdout": result["stdout"],
-    }
-
-
 def check_library(library_path: str) -> dict:
     """Check library integrity, return issues found."""
     find_calibredb()

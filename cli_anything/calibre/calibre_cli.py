@@ -436,22 +436,39 @@ def books_export_chapters(ctx, book_id, to_dir, chapters):
 
 
 @books.command("export")
-@click.argument("book_ids")
+@click.argument("book_ids", default="")
 @click.option("--to-dir", "-d", required=True, help="Output directory")
+@click.option("--formats", "-f", default=None,
+              help="Comma-separated formats to export (e.g. 'EPUB,MOBI')")
+@click.option("--all", "export_all", is_flag=True,
+              help="Export all books in library (ignores book_ids)")
 @click.pass_context
-def books_export(ctx, book_ids, to_dir):
-    """Export books to a directory. BOOK_IDS is comma-separated."""
+def books_export(ctx, book_ids, to_dir, formats, export_all):
+    """Export books to a directory.
+
+    BOOK_IDS is comma-separated (e.g. '42,43,44').
+    Use --all to export entire library instead.
+    """
     as_json = ctx.obj.get("as_json", False) if ctx.obj else False
     sess = ctx.obj.get("session", {}) if ctx.obj else {}
 
-    ids = [int(i.strip()) for i in book_ids.split(",") if i.strip().isdigit()]
-    if not ids:
-        _err("No valid book IDs")
-        sys.exit(1)
+    if export_all:
+        ids = []
+    else:
+        ids = [int(i.strip()) for i in book_ids.split(",") if i.strip().isdigit()]
+        if not ids:
+            _err("No valid book IDs (or use --all to export entire library)")
+            sys.exit(1)
+
+    format_list = formats.split(",") if formats else None
 
     try:
         lib_path = _session.require_library(sess)
-        result = _export.export_books(lib_path, ids, to_dir)
+        result = _export.export_books(
+            lib_path, ids, to_dir,
+            formats=format_list,
+            export_all=export_all,
+        )
     except RuntimeError as e:
         _err(str(e))
         sys.exit(1)
@@ -459,7 +476,8 @@ def books_export(ctx, book_ids, to_dir):
     if as_json:
         _out(result, True)
     else:
-        _ok(f"Exported {result['count']} file(s) to {to_dir}")
+        action = "all books" if export_all else f"book IDs {ids}"
+        _ok(f"Exported {result['count']} file(s) ({action}) to {to_dir}")
 
 
 # ── meta group ─────────────────────────────────────────────────────────────
